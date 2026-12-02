@@ -70,7 +70,7 @@ function hudUpdate(dt) {
   setW('xpFill', P.xp / P.xpNext);
   setT('timeTxt', fmtTime(G.timeLeft));
   setC($('#timer'), 'warn', G.timeLeft < 30 && G.state === 'play');
-  setT('floorTxt', 'Etage ' + G.floor);
+  setT('floorTxt', 'E' + G.floor + ' · ' + difficulty().label);
   const diff = G.viewers - G.vShow;
   G.vShow += diff * Math.min(1, dt * 4);
   if (Math.abs(diff) < 1) G.vShow = G.viewers;
@@ -122,7 +122,7 @@ function showTitle() {
       '<div class="logo"><span class="tag"><i class="dot"></i>LIVE</span><h1>TIEFGANG</h1><p>Die Dungeon-Show</p></div>' +
       '<div class="zq">' + img('zyn_a', 64) + '<p>' + esc(LINES.intro) + '</p></div>' +
       '<div class="menu">' +
-        (save ? '<button class="b gold" data-a="cont" data-focus>Weiterspielen · Etage ' + save.floor + '</button>' : '') +
+        (save ? '<button class="b gold" data-a="cont" data-focus>Weiterspielen · Etage ' + save.floor + ' · ' + DIFFICULTIES[difficultyKey(save.difficulty)].label + '</button>' : '') +
         '<button class="b" data-a="new">' + (save ? 'Neue Show starten' : 'Show starten') + '</button>' +
         '<div class="two"><button class="b alt" data-a="howto" data-v="title">So geht’s</button><button class="b alt" data-a="ach" data-v="title">Erfolge</button></div>' +
         '<div class="two"><button class="b alt" data-a="sound" data-v="title">Ton: ' + (Sfx.muted ? 'aus' : 'an') + '</button><button class="b alt" data-a="music" data-v="title">Musik: ' + (Sfx.music ? 'an' : 'aus') + '</button></div>' +
@@ -130,6 +130,18 @@ function showTitle() {
       '</div>' +
       (META.best ? '<p class="rec">Rekord: Etage ' + META.best + ' · ' + fmt(META.bestViewers) + ' Zuschauer</p>' : '<p class="rec">Fortschritt wird nur in diesem Browser gespeichert.</p>') +
     '</div>', 'vig');
+}
+function showDifficulty() {
+  const preferred = difficultyKey(store.get('tg.difficulty', 'normal'));
+  const save = store.get('tg.run', null);
+  UI.set('<div class="panel difficulty-panel"><h2>Wähle deine Show</h2><p class="sub">Der Modus gilt bis zum Ende dieses Durchlaufs.</p>' +
+    (save ? '<p class="sub difficulty-warning">Ein neuer Durchlauf ersetzt deinen bisherigen Spielstand.</p>' : '') +
+    '<div class="difficulty-list">' + Object.entries(DIFFICULTIES).map(([key, mode]) => {
+      const rec = difficultyRecord(key);
+      return '<button class="difficulty-option mode-' + key + '" data-a="chooseDifficulty" data-v="' + key + '"' + (key === preferred ? ' data-focus' : '') + '>' +
+        '<strong>' + mode.label + '</strong><span>' + mode.desc + '</span><small>' + fmtTime(Math.round(140 * mode.time)) + ' Startzeit · ' + mode.startHP + ' LP · ' + mode.potions + ' Tränke' +
+        (rec.best ? ' · Rekord E' + rec.best : '') + '</small></button>';
+    }).join('') + '</div><div class="btns"><button class="b alt" data-a="title">Zurück</button></div></div>', 'dim');
 }
 function voiceNote() {
   if (Voice.mode !== 'ki') return '';
@@ -165,7 +177,7 @@ function showPause() {
   if (G.state !== 'play') return;
   G.state = 'modal'; Input.reset();
   UI.set(
-    '<div class="panel"><h2>Pause</h2><p class="sub">Etage ' + G.floor + ' · ' + fmt(G.viewers) + ' Zuschauer warten. Die Uhr steht.</p><div class="btns col">' +
+    '<div class="panel"><h2>Pause</h2><p class="sub">Etage ' + G.floor + ' · ' + difficulty().label + ' · ' + fmt(G.viewers) + ' Zuschauer warten. Die Uhr steht.</p><div class="btns col">' +
       '<button class="b" data-a="resume" data-focus>Weiter</button>' +
       (P.boxes.length ? '<button class="b gold" data-a="boxes" data-v="play">Kisten öffnen (' + P.boxes.length + ')</button>' : '') +
       '<button class="b alt" data-a="ach" data-v="pause">Erfolge</button>' +
@@ -269,13 +281,14 @@ function showGameOver() {
   UI.set(
     '<div class="panel"><h2 class="pink">' + (o.reason === 'collapse' ? 'Eingestürzt!' : o.reason === 'quit' ? 'Aufgegeben' : 'Ausgeschieden!') + '</h2>' +
       '<div class="zq">' + img('zyn_a', 48) + '<p>' + esc(o.line) + '</p></div>' +
-      '<dl class="stats"><dt>Erreichte Etage</dt><dd>' + o.floor + (o.newRec ? ' · Rekord!' : '') + '</dd><dt>Siege</dt><dd>' + G.run.kills + '</dd><dt>Höchste Quote</dt><dd>' + fmt(G.run.maxViewers) + '</dd><dt>Erfolge</dt><dd>' + G.achieved.size + '</dd><dt>Gold gesammelt</dt><dd>' + fmt(G.run.gold) + '</dd></dl>' +
+      '<dl class="stats"><dt>Schwierigkeit</dt><dd>' + difficulty().label + '</dd><dt>Erreichte Etage</dt><dd>' + o.floor + (o.newRec ? ' · Rekord!' : '') + '</dd><dt>Siege</dt><dd>' + G.run.kills + '</dd><dt>Höchste Quote</dt><dd>' + fmt(G.run.maxViewers) + '</dd><dt>Erfolge</dt><dd>' + G.achieved.size + '</dd><dt>Gold gesammelt</dt><dd>' + fmt(G.run.gold) + '</dd></dl>' +
       '<div class="btns"><button class="b" data-a="again" data-focus>Nochmal</button><button class="b alt" data-a="ach" data-v="over">Erfolge</button><button class="b alt" data-a="title">Zum Titel</button></div></div>');
 }
 
 const ACT = {
-  new() { newRun(); },
-  cont() { if (!loadRun()) newRun(); },
+  new() { showDifficulty(); },
+  chooseDifficulty(v) { newRun(difficultyKey(v)); },
+  cont() { if (!loadRun()) showDifficulty(); },
   howto(v) { showHowto(v || 'title'); },
   ach(v) { showAch(v || 'title'); },
   back(v) {
@@ -300,7 +313,7 @@ const ACT = {
   perk(v) { choosePerk(v); },
   buy(v) { buy(v); },
   next() { nextFloor(); },
-  again() { newRun(); },
+  again() { newRun(G.difficulty); },
   title() { showTitle(); },
 };
 

@@ -161,7 +161,7 @@ function drawCrate(c, cx, cy) {
 }
 
 function drawLight(cx, cy, title) {
-  const dark = title ? 0.6 : Math.min(0.9, 0.8 + G.floor * 0.012);
+  const dark = title ? 0.56 : Math.min(0.83, 0.69 + G.floor * 0.012);
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, V.w, V.h);
   lctx.fillStyle = 'rgba(8,4,12,' + dark + ')';
@@ -176,8 +176,8 @@ function drawLight(cx, cy, title) {
     lctx.fillStyle = g;
     lctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  if (P && !title) L(P.x - cx, P.y - 6 - cy, 84 + Math.sin(ANIM * 9) * 1.5, 1);
-  for (const t of M.torches) if (title || M.explored[t.ty * M.W + t.tx]) L(t.x - cx, t.y + 6 - cy, 46 + Math.sin(ANIM * 11 + t.ph) * 2, 0.95);
+  if (P && !title) L(P.x - cx, P.y - 6 - cy, 94 + (REDUCED ? 0 : Math.sin(ANIM * 9) * 1.5), 1);
+  for (const t of M.torches) if (title || M.explored[t.ty * M.W + t.tx]) L(t.x - cx, t.y + 6 - cy, 53 + (REDUCED ? 0 : Math.sin(ANIM * 11 + t.ph) * 2), 0.95);
   if (!title) {
     const s = M.stairs;
     if (M.explored[s.ty * M.W + s.tx]) L(s.x - cx, s.y - cy, 30, 0.85);
@@ -191,8 +191,17 @@ function drawLight(cx, cy, title) {
     const x = t.x - cx, y = t.y + 4 - cy;
     if (x < -40 || y < -40 || x > V.w + 40 || y > V.h + 40) continue;
     const g = ctx.createRadialGradient(x, y, 0, x, y, 40);
-    g.addColorStop(0, 'rgba(255,140,60,.16)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+    g.addColorStop(0, 'rgba(255,178,84,.24)'); g.addColorStop(0.45, 'rgba(255,126,56,.09)'); g.addColorStop(1, 'rgba(255,140,60,0)');
     ctx.fillStyle = g; ctx.fillRect(x - 40, y - 40, 80, 80);
+    if (!REDUCED) {
+      for (let i = 0; i < 3; i++) {
+        const q = (ANIM * 0.7 + t.ph + i / 3) % 1;
+        ctx.globalAlpha = 0.65 * (1 - q);
+        ctx.fillStyle = i % 2 ? '#ffb65c' : '#ffe3a3';
+        ctx.fillRect(Math.round(x + Math.sin(t.ph + q * 5 + i) * 3), Math.round(y - 4 - q * 13), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
 }

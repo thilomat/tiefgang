@@ -727,6 +727,14 @@ function buildSprite(name) {
       const col = (over && over[ch]) || PAL[ch];
       if (!col) continue;
       x.fillStyle = col;
+      if (/^(hero|rat|slime|bat|mush|skel|boss|mimic)/.test(name) && ch !== 'k' && ch !== 'K' && /^#[0-9a-f]{6}$/i.test(col)) {
+        const above = j > 0 ? rows[j - 1][i] : '.', left = i > 0 ? row[i - 1] : '.';
+        if (above === 'k' || left === 'k') {
+          const n = parseInt(col.slice(1), 16);
+          const boost = (c) => Math.min(255, Math.round(c * 1.13 + 7));
+          x.fillStyle = 'rgb(' + boost(n >> 16) + ',' + boost((n >> 8) & 255) + ',' + boost(n & 255) + ')';
+        }
+      }
       x.fillRect(i, j, 1, 1);
     }
   }
@@ -746,16 +754,16 @@ const TILE = { floor: [], front: [], top: null };
 function px(x, i, j, col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); }
 function floorTile(r, v) {
   const c = mkCanvas(TS, TS), x = c.getContext('2d');
-  const base = ['#4b3e48', '#483b45', '#4d404a', '#463a44'][v];
+  const base = ['#504b56', '#494550', '#53505a', '#4a494f'][v];
   x.fillStyle = base; x.fillRect(0, 0, TS, TS);
   for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
     const q = r();
     if (q < 0.1) px(x, i, j, '#56495a');
     else if (q > 0.92) px(x, i, j, '#3b303a');
   }
-  x.fillStyle = '#5c4f60';
+  x.fillStyle = '#77717d';
   x.fillRect(1, 1, 15, 1); x.fillRect(0, 9, 8, 1); x.fillRect(9, 9, 7, 1);
-  x.fillStyle = '#2a2129';
+  x.fillStyle = '#2a2530';
   x.fillRect(0, 0, TS, 1); x.fillRect(0, 8, TS, 1);
   x.fillRect(0, 1, 1, 7); x.fillRect(8, 9, 1, 7);
   if (v === 2) { // Riss

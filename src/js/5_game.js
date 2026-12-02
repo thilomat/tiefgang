@@ -1,5 +1,20 @@
 // ---------- Spielzustand & Ablauf ----------
+// TIEFGANG-UPGRADE-2026: Die Schwierigkeit gehört zum Spielstand.
+const DIFFICULTIES = Object.freeze({
+  easy:   { label: 'Leicht',  time: 1.4,  hp: 0.75, damage: 0.75, count: 0.75, startHP: 40, potions: 3, desc: 'Mehr Zeit und Leben, weniger Gegner.' },
+  normal: { label: 'Normal',  time: 1,    hp: 1,    damage: 1,    count: 1,    startHP: 30, potions: 2, desc: 'Die klassische Dungeon-Show.' },
+  hard:   { label: 'Schwer',  time: 0.8,  hp: 1.25, damage: 1.25, count: 1.2,  startHP: 30, potions: 1, desc: 'Weniger Zeit, stärkere Gegner.' },
+  brutal: { label: 'Brutal',  time: 0.65, hp: 1.5,  damage: 1.5,  count: 1.45, startHP: 25, potions: 1, desc: 'ZYNIKAs gnadenlose Primetime.' }
+});
+function difficultyKey(key) { return Object.prototype.hasOwnProperty.call(DIFFICULTIES, key) ? key : 'normal'; }
+function difficulty() { return DIFFICULTIES[difficultyKey(G.difficulty)]; }
+function difficultyRecord(key) {
+  key = difficultyKey(key);
+  if (key === 'normal') return { best: META.best || 0, bestViewers: META.bestViewers || 0 };
+  return (META.difficultyRecords && META.difficultyRecords[key]) || { best: 0, bestViewers: 0 };
+}
 const G = {
+  difficulty: 'normal',
   state: 'title', time: 0, floor: 1, enemies: [], shots: [], pickups: [], parts: [], floaters: [], slashes: [], rings: [],
   timeLeft: 0, timeMax: 0, sealed: false, hitstop: 0, shake: 0, flash: 0,
   viewers: 120, vShow: 120, viewBase: 100, lastAction: 0, sponsorIdx: 0, pendingCrates: 0, combo: 0, comboT: 0, stillT: 0,
@@ -10,7 +25,9 @@ let P = null;
 const META = Object.assign({ best: 0, bestViewers: 0, runs: 0, ach: {} }, store.get('tg.meta', {}));
 function saveMeta() { store.set('tg.meta', META); }
 
-function newRun() {
+function newRun(mode = 'normal') {
+  G.difficulty = difficultyKey(mode);
+  store.set('tg.difficulty', G.difficulty);
   P = newPlayer();
   G.run = { kills: 0, by: {}, chests: 0, boxes: 0, potions: 0, gold: 0, sponsor: 0, dist: 0, maxCombo: 0, maxViewers: 120 };
   G.achieved = new Set(); G.seenTypes = new Set(); G.perkQueue = [];
@@ -29,7 +46,7 @@ function startFloor(n) {
   P.x = M.start.cx * TS + 8; P.y = M.start.cy * TS + 8; P.tx = P.ty = -1;
   P.inv = 1.2; P.kx = P.ky = 0; P.atkCd = 0;
   populate(n);
-  G.timeMax = G.timeLeft = Math.min(140 + 12 * (n - 1) + (M.boss ? 30 : 0) + P.timeBonus + P.nextTime, 360);
+  G.timeMax = G.timeLeft = Math.min(Math.round((140 + 12 * (n - 1) + (M.boss ? 30 : 0)) * difficulty().time) + P.timeBonus + P.nextTime, Math.round(360 * difficulty().time));
   P.nextTime = 0;
   G.sealed = M.boss;
   G.viewBase = 90 * n;
@@ -71,7 +88,7 @@ function populate(n) {
     else M.chests.push({ tx: p.tx, ty: p.ty, x: p.tx * TS + 8, y: p.ty * TS + 8, open: false });
   }
   const pool = Object.keys(ENEMY).filter((k) => ENEMY[k].w > 0 && ENEMY[k].min <= n);
-  const total = Math.min(5 + n * 2, 30);
+  const total = Math.max(1, Math.round(Math.min(5 + n * 2, 30) * difficulty().count));
   for (let i = 0, guard = 0; i < total && guard < 500; guard++) {
     const p = freeTile(pick(rooms));
     if (!p) continue;
@@ -238,9 +255,12 @@ function gameOver(reason) {
   if (G.state === 'over') return;
   G.state = 'over';
   Input.reset();
-  const newRec = G.floor > META.best;
-  META.best = Math.max(META.best, G.floor);
-  META.bestViewers = Math.max(META.bestViewers, Math.round(G.run.maxViewers));
+  const record = difficultyRecord(G.difficulty);
+  const newRec = G.floor > record.best;
+  record.best = Math.max(record.best, G.floor);
+  record.bestViewers = Math.max(record.bestViewers, Math.round(G.run.maxViewers));
+  if (G.difficulty === 'normal') { META.best = record.best; META.bestViewers = record.bestViewers; }
+  else { META.difficultyRecords = META.difficultyRecords || {}; META.difficultyRecords[G.difficulty] = record; }
   saveMeta();
   store.del('tg.run');
   const line = reason === 'collapse' ? pick(LINES.collapse) : reason === 'quit' ? LINES.quit : pick(LINES.death);
@@ -315,11 +335,12 @@ function saveRun() {
   if (!P) return;
   const p = {};
   for (const k of PKEYS) p[k] = P[k];
-  store.set('tg.run', { v: 1, floor: G.floor, p, viewers: G.viewers, sponsorIdx: G.sponsorIdx, run: G.run, ach: [...G.achieved], seen: [...G.seenTypes] });
+  store.set('tg.run', { v: 1, difficulty: G.difficulty, floor: G.floor, p, viewers: G.viewers, sponsorIdx: G.sponsorIdx, run: G.run, ach: [...G.achieved], seen: [...G.seenTypes] });
 }
 function loadRun() {
   const s = store.get('tg.run', null);
   if (!s || s.v !== 1 || !s.p) return false;
+  G.difficulty = difficultyKey(s.difficulty);
   P = newPlayer();
   Object.assign(P, s.p);
   G.viewers = G.vShow = s.viewers || 120;

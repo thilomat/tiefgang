@@ -21,3 +21,9 @@ Eine einzige HTML-Datei ohne Abhängigkeiten: Grafiken und Soundeffekte entstehe
 - `index.html` – das fertige Spiel (wird von GitHub Pages ausgeliefert)
 - `src/` – Quelltext (HTML-Vorlage, CSS, JavaScript-Module)
 - `build.py` – baut aus `src/` die Datei `index.html`: `python3 build.py && cp dist/tiefgang.html index.html`
+
+## Schwierigkeitsstufen und Grafik
+
+Beim Start eines neuen Durchlaufs stehen Leicht, Normal, Schwer und Brutal zur Auswahl. Normal entspricht den bisherigen Spielwerten. Zeitlimit, Gegnerleben, Gegnerschaden, Gegneranzahl und Startausrüstung variieren je nach Modus. Alte Spielstände gelten als Normal; die Etagenrekorde werden je Modus gespeichert. Erfolge bleiben modusübergreifend.
+
+Alle drei Etagen wechselt die Farbwelt des Dungeons. Steintexturen, Fackellicht und Sprite-Kanten wurden überarbeitet; alle Grafiken bleiben prozedural erzeugt. Die Einstellung für reduzierte Bewegung unterdrückt die neuen Glutpartikel und das zusätzliche Lichtflackern.
