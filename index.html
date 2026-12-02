@@ -32,6 +32,15 @@ img{-webkit-user-drag:none;pointer-events:none;height:auto}
 button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;border-radius:0;margin:0}
 .hide{display:none!important}
 
+/* TIEFGANG: Lesbare Gameshow-HUD und Moduswahl */
+.difficulty-list{display:grid;gap:8px;margin-top:14px}
+.difficulty-option{display:grid;gap:3px;text-align:left;width:100%;padding:10px 12px;border:2px solid #09070e;border-left:5px solid var(--mode);background:linear-gradient(110deg,#35283f,#1c1625);color:var(--ink);box-shadow:0 2px 0 #0009;cursor:pointer;touch-action:manipulation}
+.difficulty-option strong{font-size:21px;color:var(--mode);line-height:1.05}
+.difficulty-option span{font-size:14px}.difficulty-option small{font-size:12px;color:var(--mute)}
+.difficulty-option:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.difficulty-option:active{transform:translateY(2px)}
+.mode-easy{--mode:#91e7ad}.mode-normal{--mode:#7fe0ff}.mode-hard{--mode:#ffc76c}.mode-brutal{--mode:#ff758c}
+.difficulty-warning{color:#ffd18d}.difficulty-panel .btns{margin-top:12px}
 /* Anzeigen oben */
 #hud{position:absolute;left:0;right:0;top:0;z-index:6;pointer-events:none;padding:calc(var(--st) + 6px) calc(var(--sr) + 10px) 18px calc(var(--sl) + 10px);background:linear-gradient(#0d0912f2 62%,#0d091200)}
 .hrow{display:flex;align-items:center;gap:8px}
@@ -48,7 +57,7 @@ button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;border
 .timer{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;min-width:94px;padding:2px 8px;font-size:26px;font-weight:700;line-height:1;background:#07050a;border:2px solid #000;outline:1px solid #3a2d48}
 .timer .ic{width:12px}
 .timer.warn{color:var(--red);animation:pulse .5s steps(2) infinite}
-#floorTxt{flex:none;width:94px;text-align:center;font-size:13px;color:var(--mute)}
+#floorTxt{flex:none;width:94px;text-align:center;font-size:12px;color:#d4cbeb;font-weight:700;white-space:nowrap}
 .live,.hgold{flex:1 1 0;display:flex;align-items:center;justify-content:flex-end;gap:5px;font-weight:700;font-size:15px;white-space:nowrap}
 .hgold{color:var(--gold)}
 .tag{display:inline-flex;align-items:center;gap:4px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:1px 5px 0;border:2px solid #000;line-height:1.2}
@@ -62,7 +71,7 @@ button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;border
 #bossbar .bar{height:10px}
 #bossbar .bar>i{background:linear-gradient(#c9ffb0 0 35%,#3fa34d 35%)}
 #app.bossy #bossbar{display:block}
-#mini{position:absolute;z-index:5;right:calc(var(--sr) + 10px);top:calc(var(--st) + 76px);width:80px;image-rendering:pixelated;background:#07050acc;border:2px solid #000;outline:1px solid #3a2d48;pointer-events:none}
+#mini{box-shadow:0 3px 0 #0008;position:absolute;z-index:5;right:calc(var(--sr) + 10px);top:calc(var(--st) + 76px);width:80px;image-rendering:pixelated;background:#07050acc;border:2px solid #000;outline:1px solid #3a2d48;pointer-events:none}
 
 /* ZYNIKA */
 #zyn{position:absolute;z-index:7;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 102px);top:calc(var(--st) + 78px);display:flex;gap:8px;align-items:flex-start;pointer-events:none;transition:opacity .2s,transform .2s}
@@ -124,7 +133,7 @@ button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;border
 
 .title{margin:auto;width:min(440px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:6px 0}
 .logo{display:flex;flex-direction:column;align-items:center}
-.logo h1{margin:8px 0 0;font-size:clamp(52px,16vw,84px);line-height:.9;font-weight:700;color:#fff;text-shadow:0 4px 0 var(--pink2),0 8px 0 #000}
+.logo h1{letter-spacing:.025em;margin:8px 0 0;font-size:clamp(52px,16vw,84px);line-height:.9;font-weight:700;color:#fff;text-shadow:0 4px 0 var(--pink2),0 8px 0 #000}
 .logo p{margin:10px 0 0;font-size:20px;color:var(--gold)}
 .logo .tag{font-size:13px;padding:2px 8px}
 .zq{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;margin-top:4px}
@@ -1257,6 +1266,14 @@ function buildSprite(name) {
       const col = (over && over[ch]) || PAL[ch];
       if (!col) continue;
       x.fillStyle = col;
+      if (/^(hero|rat|slime|bat|mush|skel|boss|mimic)/.test(name) && ch !== 'k' && ch !== 'K' && /^#[0-9a-f]{6}$/i.test(col)) {
+        const above = j > 0 ? rows[j - 1][i] : '.', left = i > 0 ? row[i - 1] : '.';
+        if (above === 'k' || left === 'k') {
+          const n = parseInt(col.slice(1), 16);
+          const boost = (c) => Math.min(255, Math.round(c * 1.13 + 7));
+          x.fillStyle = 'rgb(' + boost(n >> 16) + ',' + boost((n >> 8) & 255) + ',' + boost(n & 255) + ')';
+        }
+      }
       x.fillRect(i, j, 1, 1);
     }
   }
@@ -1276,16 +1293,16 @@ const TILE = { floor: [], front: [], top: null };
 function px(x, i, j, col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); }
 function floorTile(r, v) {
   const c = mkCanvas(TS, TS), x = c.getContext('2d');
-  const base = ['#4b3e48', '#483b45', '#4d404a', '#463a44'][v];
+  const base = ['#504b56', '#494550', '#53505a', '#4a494f'][v];
   x.fillStyle = base; x.fillRect(0, 0, TS, TS);
   for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
     const q = r();
     if (q < 0.1) px(x, i, j, '#56495a');
     else if (q > 0.92) px(x, i, j, '#3b303a');
   }
-  x.fillStyle = '#5c4f60';
+  x.fillStyle = '#77717d';
   x.fillRect(1, 1, 15, 1); x.fillRect(0, 9, 8, 1); x.fillRect(9, 9, 7, 1);
-  x.fillStyle = '#2a2129';
+  x.fillStyle = '#2a2530';
   x.fillRect(0, 0, TS, 1); x.fillRect(0, 8, TS, 1);
   x.fillRect(0, 1, 1, 7); x.fillRect(8, 9, 1, 7);
   if (v === 2) { // Riss
@@ -1644,6 +1661,7 @@ function genMap(floor) {
     for (const r of rooms) if (d[r.cy * W + r.cx] > d[goal.cy * W + goal.cx]) goal = r;
   }
   m.start = start; m.goal = goal;
+  m.zone = Math.floor((floor - 1) / 3) % 3;
   m.stairs = { tx: goal.cx, ty: goal.cy, x: goal.cx * TS + 8, y: goal.cy * TS + 8 };
   for (const r of rooms) {
     const cand = [];
@@ -1666,6 +1684,7 @@ function genMap(floor) {
 function prerender(m) {
   const c = mkCanvas(m.W * TS, m.H * TS), x = c.getContext('2d');
   x.fillStyle = '#0b0810'; x.fillRect(0, 0, c.width, c.height);
+  const zone = [{ floor: 'rgba(63,143,153,.14)', wall: 'rgba(57,124,145,.20)', edge: '#9ab9bb', detail: '#809c9a' }, { floor: 'rgba(197,119,60,.13)', wall: 'rgba(174,100,47,.23)', edge: '#bd9a79', detail: '#b68c64' }, { floor: 'rgba(115,75,179,.18)', wall: 'rgba(105,67,180,.20)', edge: '#a59acb', detail: '#a293b8' }][m.zone || 0];
   const at = (tx, ty) => (tx < 0 || ty < 0 || tx >= m.W || ty >= m.H ? T_VOID : m.tiles[ty * m.W + tx]);
   for (let ty = 0; ty < m.H; ty++) for (let tx = 0; tx < m.W; tx++) {
     const t = at(tx, ty), X = tx * TS, Y = ty * TS;
@@ -1673,11 +1692,32 @@ function prerender(m) {
     if (t === T_FLOOR) {
       const v = hsh % 100;
       x.drawImage(TILE.floor[v < 7 ? 2 : v < 13 ? 3 : v & 1], X, Y);
+      x.fillStyle = zone.floor; x.fillRect(X, Y, TS, TS);
+      if (v >= 13 && v < 25) {
+        const dx = 3 + (hsh >>> 8) % 9, dy = 3 + (hsh >>> 15) % 9;
+        x.fillStyle = '#211b28'; x.fillRect(X + dx, Y + dy + 1, 3, 1);
+        x.fillStyle = zone.detail; x.fillRect(X + dx, Y + dy, 2, 1);
+      }
+      if (v === 42) {
+        x.fillStyle = '#27232d'; x.fillRect(X + 4, Y + 4, 8, 8);
+        x.strokeStyle = zone.detail; x.strokeRect(X + 4.5, Y + 4.5, 7, 7);
+        x.fillStyle = zone.detail;
+        for (let k = 6; k <= 10; k += 2) x.fillRect(X + k, Y + 6, 1, 5);
+      }
       if (at(tx, ty - 1) === T_WALL) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(X, Y, TS, 3); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(X, Y + 3, TS, 3); }
       if (at(tx - 1, ty) === T_WALL) { x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(X, Y, 2, TS); }
     } else if (t === T_WALL) {
       x.drawImage(at(tx, ty + 1) === T_FLOOR ? TILE.front[hsh % 3] : TILE.top, X, Y);
-      x.fillStyle = '#7a6889';
+      x.fillStyle = zone.wall; x.fillRect(X, Y, TS, TS);
+      if (at(tx, ty + 1) === T_FLOOR) {
+        x.fillStyle = zone.edge; x.fillRect(X + 1, Y + 3, TS - 2, 1);
+        x.fillStyle = '#241e2a'; x.fillRect(X + 1, Y + 14, TS - 2, 1);
+        if (hsh % 5 === 0) {
+          x.fillStyle = '#26222c'; x.fillRect(X + 6, Y + 6, 4, 7);
+          x.fillStyle = zone.detail; x.fillRect(X + 6, Y + 6, 1, 6);
+        }
+      }
+      x.fillStyle = zone.edge;
       if (at(tx - 1, ty) === T_FLOOR) x.fillRect(X, Y, 1, TS);
       if (at(tx + 1, ty) === T_FLOOR) x.fillRect(X + TS - 1, Y, 1, TS);
       if (at(tx, ty - 1) === T_FLOOR) x.fillRect(X, Y, TS, 1);
@@ -1787,8 +1827,8 @@ const PUFF_COL = {
 // ---------- Spieler ----------
 function newPlayer() {
   return {
-    x: 0, y: 0, hw: 4, hh: 3, tx: -1, ty: -1, face: 0, hp: 30, maxHp: 30, level: 1, xp: 0, xpNext: 12,
-    weapon: 0, sharpen: 0, potions: 2, gold: 0, boxes: [], atkCd: 0, inv: 0, kx: 0, ky: 0, walkT: 0, moving: false,
+    x: 0, y: 0, hw: 4, hh: 3, tx: -1, ty: -1, face: 0, hp: difficulty().startHP, maxHp: difficulty().startHP, level: 1, xp: 0, xpNext: 12,
+    weapon: 0, sharpen: 0, potions: difficulty().potions, gold: 0, boxes: [], atkCd: 0, inv: 0, kx: 0, ky: 0, walkT: 0, moving: false,
     dmgMul: 1, speedMul: 1, atkMul: 1, rangeMul: 1, crit: 0.08, lifeOnKill: 0, magnet: 22, goldMul: 1, viewMul: 1,
     timeBonus: 0, armor: 0, luck: 0, perks: {}, nextTime: 0,
   };
@@ -1856,7 +1896,7 @@ function playerAttack() {
 
 function hurtPlayer(dmg, sx, sy) {
   if (P.inv > 0 || G.state !== 'play') return;
-  dmg = Math.max(1, Math.round(dmg * (1 - P.armor)));
+  dmg = Math.max(1, Math.round(dmg * (1 - P.armor) * difficulty().damage));
   P.hp -= dmg; P.inv = 0.75; G.fl.dmg += dmg;
   const a = Math.atan2(P.y - sy, P.x - sx);
   P.kx += Math.cos(a) * 150; P.ky += Math.sin(a) * 150;
@@ -1891,7 +1931,7 @@ function drinkPotion() {
 function spawnEnemy(type, x, y, opt) {
   opt = opt || {};
   const d = ENEMY[type], f = G.floor;
-  const hp = Math.round(d.hp * (1 + 0.24 * (f - 1)) * (opt.hpMul || 1));
+  const hp = Math.max(1, Math.round(d.hp * (1 + 0.24 * (f - 1)) * (opt.hpMul || 1) * difficulty().hp));
   const e = {
     type, d, x, y, hw: d.hw, hh: d.hh, hp, maxHp: hp, dmg: Math.round(d.dmg * (1 + 0.12 * (f - 1))),
     spd: d.spd * (1 + 0.025 * Math.min(f - 1, 12)), t: Math.random() * 10, seed: Math.random() * 10,
@@ -2209,7 +2249,22 @@ function stepFx(dt) {
 }
 
 // ---------- Spielzustand & Ablauf ----------
+// TIEFGANG-UPGRADE-2026: Die Schwierigkeit gehört zum Spielstand.
+const DIFFICULTIES = Object.freeze({
+  easy:   { label: 'Leicht',  time: 1.4,  hp: 0.75, damage: 0.75, count: 0.75, startHP: 40, potions: 3, desc: 'Mehr Zeit und Leben, weniger Gegner.' },
+  normal: { label: 'Normal',  time: 1,    hp: 1,    damage: 1,    count: 1,    startHP: 30, potions: 2, desc: 'Die klassische Dungeon-Show.' },
+  hard:   { label: 'Schwer',  time: 0.8,  hp: 1.25, damage: 1.25, count: 1.2,  startHP: 30, potions: 1, desc: 'Weniger Zeit, stärkere Gegner.' },
+  brutal: { label: 'Brutal',  time: 0.65, hp: 1.5,  damage: 1.5,  count: 1.45, startHP: 25, potions: 1, desc: 'ZYNIKAs gnadenlose Primetime.' }
+});
+function difficultyKey(key) { return Object.prototype.hasOwnProperty.call(DIFFICULTIES, key) ? key : 'normal'; }
+function difficulty() { return DIFFICULTIES[difficultyKey(G.difficulty)]; }
+function difficultyRecord(key) {
+  key = difficultyKey(key);
+  if (key === 'normal') return { best: META.best || 0, bestViewers: META.bestViewers || 0 };
+  return (META.difficultyRecords && META.difficultyRecords[key]) || { best: 0, bestViewers: 0 };
+}
 const G = {
+  difficulty: 'normal',
   state: 'title', time: 0, floor: 1, enemies: [], shots: [], pickups: [], parts: [], floaters: [], slashes: [], rings: [],
   timeLeft: 0, timeMax: 0, sealed: false, hitstop: 0, shake: 0, flash: 0,
   viewers: 120, vShow: 120, viewBase: 100, lastAction: 0, sponsorIdx: 0, pendingCrates: 0, combo: 0, comboT: 0, stillT: 0,
@@ -2220,7 +2275,9 @@ let P = null;
 const META = Object.assign({ best: 0, bestViewers: 0, runs: 0, ach: {} }, store.get('tg.meta', {}));
 function saveMeta() { store.set('tg.meta', META); }
 
-function newRun() {
+function newRun(mode = 'normal') {
+  G.difficulty = difficultyKey(mode);
+  store.set('tg.difficulty', G.difficulty);
   P = newPlayer();
   G.run = { kills: 0, by: {}, chests: 0, boxes: 0, potions: 0, gold: 0, sponsor: 0, dist: 0, maxCombo: 0, maxViewers: 120 };
   G.achieved = new Set(); G.seenTypes = new Set(); G.perkQueue = [];
@@ -2239,7 +2296,7 @@ function startFloor(n) {
   P.x = M.start.cx * TS + 8; P.y = M.start.cy * TS + 8; P.tx = P.ty = -1;
   P.inv = 1.2; P.kx = P.ky = 0; P.atkCd = 0;
   populate(n);
-  G.timeMax = G.timeLeft = Math.min(140 + 12 * (n - 1) + (M.boss ? 30 : 0) + P.timeBonus + P.nextTime, 360);
+  G.timeMax = G.timeLeft = Math.min(Math.round((140 + 12 * (n - 1) + (M.boss ? 30 : 0)) * difficulty().time) + P.timeBonus + P.nextTime, Math.round(360 * difficulty().time));
   P.nextTime = 0;
   G.sealed = M.boss;
   G.viewBase = 90 * n;
@@ -2281,7 +2338,7 @@ function populate(n) {
     else M.chests.push({ tx: p.tx, ty: p.ty, x: p.tx * TS + 8, y: p.ty * TS + 8, open: false });
   }
   const pool = Object.keys(ENEMY).filter((k) => ENEMY[k].w > 0 && ENEMY[k].min <= n);
-  const total = Math.min(5 + n * 2, 30);
+  const total = Math.max(1, Math.round(Math.min(5 + n * 2, 30) * difficulty().count));
   for (let i = 0, guard = 0; i < total && guard < 500; guard++) {
     const p = freeTile(pick(rooms));
     if (!p) continue;
@@ -2448,9 +2505,12 @@ function gameOver(reason) {
   if (G.state === 'over') return;
   G.state = 'over';
   Input.reset();
-  const newRec = G.floor > META.best;
-  META.best = Math.max(META.best, G.floor);
-  META.bestViewers = Math.max(META.bestViewers, Math.round(G.run.maxViewers));
+  const record = difficultyRecord(G.difficulty);
+  const newRec = G.floor > record.best;
+  record.best = Math.max(record.best, G.floor);
+  record.bestViewers = Math.max(record.bestViewers, Math.round(G.run.maxViewers));
+  if (G.difficulty === 'normal') { META.best = record.best; META.bestViewers = record.bestViewers; }
+  else { META.difficultyRecords = META.difficultyRecords || {}; META.difficultyRecords[G.difficulty] = record; }
   saveMeta();
   store.del('tg.run');
   const line = reason === 'collapse' ? pick(LINES.collapse) : reason === 'quit' ? LINES.quit : pick(LINES.death);
@@ -2525,11 +2585,12 @@ function saveRun() {
   if (!P) return;
   const p = {};
   for (const k of PKEYS) p[k] = P[k];
-  store.set('tg.run', { v: 1, floor: G.floor, p, viewers: G.viewers, sponsorIdx: G.sponsorIdx, run: G.run, ach: [...G.achieved], seen: [...G.seenTypes] });
+  store.set('tg.run', { v: 1, difficulty: G.difficulty, floor: G.floor, p, viewers: G.viewers, sponsorIdx: G.sponsorIdx, run: G.run, ach: [...G.achieved], seen: [...G.seenTypes] });
 }
 function loadRun() {
   const s = store.get('tg.run', null);
   if (!s || s.v !== 1 || !s.p) return false;
+  G.difficulty = difficultyKey(s.difficulty);
   P = newPlayer();
   Object.assign(P, s.p);
   G.viewers = G.vShow = s.viewers || 120;
@@ -2707,7 +2768,7 @@ function drawCrate(c, cx, cy) {
 }
 
 function drawLight(cx, cy, title) {
-  const dark = title ? 0.6 : Math.min(0.9, 0.8 + G.floor * 0.012);
+  const dark = title ? 0.56 : Math.min(0.83, 0.69 + G.floor * 0.012);
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, V.w, V.h);
   lctx.fillStyle = 'rgba(8,4,12,' + dark + ')';
@@ -2722,8 +2783,8 @@ function drawLight(cx, cy, title) {
     lctx.fillStyle = g;
     lctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  if (P && !title) L(P.x - cx, P.y - 6 - cy, 84 + Math.sin(ANIM * 9) * 1.5, 1);
-  for (const t of M.torches) if (title || M.explored[t.ty * M.W + t.tx]) L(t.x - cx, t.y + 6 - cy, 46 + Math.sin(ANIM * 11 + t.ph) * 2, 0.95);
+  if (P && !title) L(P.x - cx, P.y - 6 - cy, 94 + (REDUCED ? 0 : Math.sin(ANIM * 9) * 1.5), 1);
+  for (const t of M.torches) if (title || M.explored[t.ty * M.W + t.tx]) L(t.x - cx, t.y + 6 - cy, 53 + (REDUCED ? 0 : Math.sin(ANIM * 11 + t.ph) * 2), 0.95);
   if (!title) {
     const s = M.stairs;
     if (M.explored[s.ty * M.W + s.tx]) L(s.x - cx, s.y - cy, 30, 0.85);
@@ -2737,8 +2798,17 @@ function drawLight(cx, cy, title) {
     const x = t.x - cx, y = t.y + 4 - cy;
     if (x < -40 || y < -40 || x > V.w + 40 || y > V.h + 40) continue;
     const g = ctx.createRadialGradient(x, y, 0, x, y, 40);
-    g.addColorStop(0, 'rgba(255,140,60,.16)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+    g.addColorStop(0, 'rgba(255,178,84,.24)'); g.addColorStop(0.45, 'rgba(255,126,56,.09)'); g.addColorStop(1, 'rgba(255,140,60,0)');
     ctx.fillStyle = g; ctx.fillRect(x - 40, y - 40, 80, 80);
+    if (!REDUCED) {
+      for (let i = 0; i < 3; i++) {
+        const q = (ANIM * 0.7 + t.ph + i / 3) % 1;
+        ctx.globalAlpha = 0.65 * (1 - q);
+        ctx.fillStyle = i % 2 ? '#ffb65c' : '#ffe3a3';
+        ctx.fillRect(Math.round(x + Math.sin(t.ph + q * 5 + i) * 3), Math.round(y - 4 - q * 13), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -2949,7 +3019,7 @@ function hudUpdate(dt) {
   setW('xpFill', P.xp / P.xpNext);
   setT('timeTxt', fmtTime(G.timeLeft));
   setC($('#timer'), 'warn', G.timeLeft < 30 && G.state === 'play');
-  setT('floorTxt', 'Etage ' + G.floor);
+  setT('floorTxt', 'E' + G.floor + ' · ' + difficulty().label);
   const diff = G.viewers - G.vShow;
   G.vShow += diff * Math.min(1, dt * 4);
   if (Math.abs(diff) < 1) G.vShow = G.viewers;
@@ -3001,7 +3071,7 @@ function showTitle() {
       '<div class="logo"><span class="tag"><i class="dot"></i>LIVE</span><h1>TIEFGANG</h1><p>Die Dungeon-Show</p></div>' +
       '<div class="zq">' + img('zyn_a', 64) + '<p>' + esc(LINES.intro) + '</p></div>' +
       '<div class="menu">' +
-        (save ? '<button class="b gold" data-a="cont" data-focus>Weiterspielen · Etage ' + save.floor + '</button>' : '') +
+        (save ? '<button class="b gold" data-a="cont" data-focus>Weiterspielen · Etage ' + save.floor + ' · ' + DIFFICULTIES[difficultyKey(save.difficulty)].label + '</button>' : '') +
         '<button class="b" data-a="new">' + (save ? 'Neue Show starten' : 'Show starten') + '</button>' +
         '<div class="two"><button class="b alt" data-a="howto" data-v="title">So geht’s</button><button class="b alt" data-a="ach" data-v="title">Erfolge</button></div>' +
         '<div class="two"><button class="b alt" data-a="sound" data-v="title">Ton: ' + (Sfx.muted ? 'aus' : 'an') + '</button><button class="b alt" data-a="music" data-v="title">Musik: ' + (Sfx.music ? 'an' : 'aus') + '</button></div>' +
@@ -3009,6 +3079,18 @@ function showTitle() {
       '</div>' +
       (META.best ? '<p class="rec">Rekord: Etage ' + META.best + ' · ' + fmt(META.bestViewers) + ' Zuschauer</p>' : '<p class="rec">Fortschritt wird nur in diesem Browser gespeichert.</p>') +
     '</div>', 'vig');
+}
+function showDifficulty() {
+  const preferred = difficultyKey(store.get('tg.difficulty', 'normal'));
+  const save = store.get('tg.run', null);
+  UI.set('<div class="panel difficulty-panel"><h2>Wähle deine Show</h2><p class="sub">Der Modus gilt bis zum Ende dieses Durchlaufs.</p>' +
+    (save ? '<p class="sub difficulty-warning">Ein neuer Durchlauf ersetzt deinen bisherigen Spielstand.</p>' : '') +
+    '<div class="difficulty-list">' + Object.entries(DIFFICULTIES).map(([key, mode]) => {
+      const rec = difficultyRecord(key);
+      return '<button class="difficulty-option mode-' + key + '" data-a="chooseDifficulty" data-v="' + key + '"' + (key === preferred ? ' data-focus' : '') + '>' +
+        '<strong>' + mode.label + '</strong><span>' + mode.desc + '</span><small>' + fmtTime(Math.round(140 * mode.time)) + ' Startzeit · ' + mode.startHP + ' LP · ' + mode.potions + ' Tränke' +
+        (rec.best ? ' · Rekord E' + rec.best : '') + '</small></button>';
+    }).join('') + '</div><div class="btns"><button class="b alt" data-a="title">Zurück</button></div></div>', 'dim');
 }
 function voiceNote() {
   if (Voice.mode !== 'ki') return '';
@@ -3044,7 +3126,7 @@ function showPause() {
   if (G.state !== 'play') return;
   G.state = 'modal'; Input.reset();
   UI.set(
-    '<div class="panel"><h2>Pause</h2><p class="sub">Etage ' + G.floor + ' · ' + fmt(G.viewers) + ' Zuschauer warten. Die Uhr steht.</p><div class="btns col">' +
+    '<div class="panel"><h2>Pause</h2><p class="sub">Etage ' + G.floor + ' · ' + difficulty().label + ' · ' + fmt(G.viewers) + ' Zuschauer warten. Die Uhr steht.</p><div class="btns col">' +
       '<button class="b" data-a="resume" data-focus>Weiter</button>' +
       (P.boxes.length ? '<button class="b gold" data-a="boxes" data-v="play">Kisten öffnen (' + P.boxes.length + ')</button>' : '') +
       '<button class="b alt" data-a="ach" data-v="pause">Erfolge</button>' +
@@ -3148,13 +3230,14 @@ function showGameOver() {
   UI.set(
     '<div class="panel"><h2 class="pink">' + (o.reason === 'collapse' ? 'Eingestürzt!' : o.reason === 'quit' ? 'Aufgegeben' : 'Ausgeschieden!') + '</h2>' +
       '<div class="zq">' + img('zyn_a', 48) + '<p>' + esc(o.line) + '</p></div>' +
-      '<dl class="stats"><dt>Erreichte Etage</dt><dd>' + o.floor + (o.newRec ? ' · Rekord!' : '') + '</dd><dt>Siege</dt><dd>' + G.run.kills + '</dd><dt>Höchste Quote</dt><dd>' + fmt(G.run.maxViewers) + '</dd><dt>Erfolge</dt><dd>' + G.achieved.size + '</dd><dt>Gold gesammelt</dt><dd>' + fmt(G.run.gold) + '</dd></dl>' +
+      '<dl class="stats"><dt>Schwierigkeit</dt><dd>' + difficulty().label + '</dd><dt>Erreichte Etage</dt><dd>' + o.floor + (o.newRec ? ' · Rekord!' : '') + '</dd><dt>Siege</dt><dd>' + G.run.kills + '</dd><dt>Höchste Quote</dt><dd>' + fmt(G.run.maxViewers) + '</dd><dt>Erfolge</dt><dd>' + G.achieved.size + '</dd><dt>Gold gesammelt</dt><dd>' + fmt(G.run.gold) + '</dd></dl>' +
       '<div class="btns"><button class="b" data-a="again" data-focus>Nochmal</button><button class="b alt" data-a="ach" data-v="over">Erfolge</button><button class="b alt" data-a="title">Zum Titel</button></div></div>');
 }
 
 const ACT = {
-  new() { newRun(); },
-  cont() { if (!loadRun()) newRun(); },
+  new() { showDifficulty(); },
+  chooseDifficulty(v) { newRun(difficultyKey(v)); },
+  cont() { if (!loadRun()) showDifficulty(); },
   howto(v) { showHowto(v || 'title'); },
   ach(v) { showAch(v || 'title'); },
   back(v) {
@@ -3179,7 +3262,7 @@ const ACT = {
   perk(v) { choosePerk(v); },
   buy(v) { buy(v); },
   next() { nextFloor(); },
-  again() { newRun(); },
+  again() { newRun(G.difficulty); },
   title() { showTitle(); },
 };
 

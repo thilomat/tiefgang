@@ -84,6 +84,7 @@ function genMap(floor) {
     for (const r of rooms) if (d[r.cy * W + r.cx] > d[goal.cy * W + goal.cx]) goal = r;
   }
   m.start = start; m.goal = goal;
+  m.zone = Math.floor((floor - 1) / 3) % 3;
   m.stairs = { tx: goal.cx, ty: goal.cy, x: goal.cx * TS + 8, y: goal.cy * TS + 8 };
   for (const r of rooms) {
     const cand = [];
@@ -106,6 +107,7 @@ function genMap(floor) {
 function prerender(m) {
   const c = mkCanvas(m.W * TS, m.H * TS), x = c.getContext('2d');
   x.fillStyle = '#0b0810'; x.fillRect(0, 0, c.width, c.height);
+  const zone = [{ floor: 'rgba(63,143,153,.14)', wall: 'rgba(57,124,145,.20)', edge: '#9ab9bb', detail: '#809c9a' }, { floor: 'rgba(197,119,60,.13)', wall: 'rgba(174,100,47,.23)', edge: '#bd9a79', detail: '#b68c64' }, { floor: 'rgba(115,75,179,.18)', wall: 'rgba(105,67,180,.20)', edge: '#a59acb', detail: '#a293b8' }][m.zone || 0];
   const at = (tx, ty) => (tx < 0 || ty < 0 || tx >= m.W || ty >= m.H ? T_VOID : m.tiles[ty * m.W + tx]);
   for (let ty = 0; ty < m.H; ty++) for (let tx = 0; tx < m.W; tx++) {
     const t = at(tx, ty), X = tx * TS, Y = ty * TS;
@@ -113,11 +115,32 @@ function prerender(m) {
     if (t === T_FLOOR) {
       const v = hsh % 100;
       x.drawImage(TILE.floor[v < 7 ? 2 : v < 13 ? 3 : v & 1], X, Y);
+      x.fillStyle = zone.floor; x.fillRect(X, Y, TS, TS);
+      if (v >= 13 && v < 25) {
+        const dx = 3 + (hsh >>> 8) % 9, dy = 3 + (hsh >>> 15) % 9;
+        x.fillStyle = '#211b28'; x.fillRect(X + dx, Y + dy + 1, 3, 1);
+        x.fillStyle = zone.detail; x.fillRect(X + dx, Y + dy, 2, 1);
+      }
+      if (v === 42) {
+        x.fillStyle = '#27232d'; x.fillRect(X + 4, Y + 4, 8, 8);
+        x.strokeStyle = zone.detail; x.strokeRect(X + 4.5, Y + 4.5, 7, 7);
+        x.fillStyle = zone.detail;
+        for (let k = 6; k <= 10; k += 2) x.fillRect(X + k, Y + 6, 1, 5);
+      }
       if (at(tx, ty - 1) === T_WALL) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(X, Y, TS, 3); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(X, Y + 3, TS, 3); }
       if (at(tx - 1, ty) === T_WALL) { x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(X, Y, 2, TS); }
     } else if (t === T_WALL) {
       x.drawImage(at(tx, ty + 1) === T_FLOOR ? TILE.front[hsh % 3] : TILE.top, X, Y);
-      x.fillStyle = '#7a6889';
+      x.fillStyle = zone.wall; x.fillRect(X, Y, TS, TS);
+      if (at(tx, ty + 1) === T_FLOOR) {
+        x.fillStyle = zone.edge; x.fillRect(X + 1, Y + 3, TS - 2, 1);
+        x.fillStyle = '#241e2a'; x.fillRect(X + 1, Y + 14, TS - 2, 1);
+        if (hsh % 5 === 0) {
+          x.fillStyle = '#26222c'; x.fillRect(X + 6, Y + 6, 4, 7);
+          x.fillStyle = zone.detail; x.fillRect(X + 6, Y + 6, 1, 6);
+        }
+      }
+      x.fillStyle = zone.edge;
       if (at(tx - 1, ty) === T_FLOOR) x.fillRect(X, Y, 1, TS);
       if (at(tx + 1, ty) === T_FLOOR) x.fillRect(X + TS - 1, Y, 1, TS);
       if (at(tx, ty - 1) === T_FLOOR) x.fillRect(X, Y, TS, 1);
@@ -227,8 +250,8 @@ const PUFF_COL = {
 // ---------- Spieler ----------
 function newPlayer() {
   return {
-    x: 0, y: 0, hw: 4, hh: 3, tx: -1, ty: -1, face: 0, hp: 30, maxHp: 30, level: 1, xp: 0, xpNext: 12,
-    weapon: 0, sharpen: 0, potions: 2, gold: 0, boxes: [], atkCd: 0, inv: 0, kx: 0, ky: 0, walkT: 0, moving: false,
+    x: 0, y: 0, hw: 4, hh: 3, tx: -1, ty: -1, face: 0, hp: difficulty().startHP, maxHp: difficulty().startHP, level: 1, xp: 0, xpNext: 12,
+    weapon: 0, sharpen: 0, potions: difficulty().potions, gold: 0, boxes: [], atkCd: 0, inv: 0, kx: 0, ky: 0, walkT: 0, moving: false,
     dmgMul: 1, speedMul: 1, atkMul: 1, rangeMul: 1, crit: 0.08, lifeOnKill: 0, magnet: 22, goldMul: 1, viewMul: 1,
     timeBonus: 0, armor: 0, luck: 0, perks: {}, nextTime: 0,
   };
@@ -296,7 +319,7 @@ function playerAttack() {
 
 function hurtPlayer(dmg, sx, sy) {
   if (P.inv > 0 || G.state !== 'play') return;
-  dmg = Math.max(1, Math.round(dmg * (1 - P.armor)));
+  dmg = Math.max(1, Math.round(dmg * (1 - P.armor) * difficulty().damage));
   P.hp -= dmg; P.inv = 0.75; G.fl.dmg += dmg;
   const a = Math.atan2(P.y - sy, P.x - sx);
   P.kx += Math.cos(a) * 150; P.ky += Math.sin(a) * 150;
@@ -331,7 +354,7 @@ function drinkPotion() {
 function spawnEnemy(type, x, y, opt) {
   opt = opt || {};
   const d = ENEMY[type], f = G.floor;
-  const hp = Math.round(d.hp * (1 + 0.24 * (f - 1)) * (opt.hpMul || 1));
+  const hp = Math.max(1, Math.round(d.hp * (1 + 0.24 * (f - 1)) * (opt.hpMul || 1) * difficulty().hp));
   const e = {
     type, d, x, y, hw: d.hw, hh: d.hh, hp, maxHp: hp, dmg: Math.round(d.dmg * (1 + 0.12 * (f - 1))),
     spd: d.spd * (1 + 0.025 * Math.min(f - 1, 12)), t: Math.random() * 10, seed: Math.random() * 10,
